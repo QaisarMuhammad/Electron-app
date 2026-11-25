@@ -702,51 +702,7 @@
             </Size>
           </ObjectLayout>
         </TextObject>
-      <LineObject>
-          <Name>LineTitle</Name>
-          <Brushes>
-            <BackgroundBrush>
-              <SolidColorBrush>
-                <Color A="0" R="0" G="0" B="0"></Color>
-              </SolidColorBrush>
-            </BackgroundBrush>
-            <BorderBrush>
-              <SolidColorBrush>
-                <Color A="1" R="0" G="0" B="0"></Color>
-              </SolidColorBrush>
-            </BorderBrush>
-            <StrokeBrush>
-              <SolidColorBrush>
-                <Color A="1" R="0" G="0" B="0"></Color>
-              </SolidColorBrush>
-            </StrokeBrush>
-            <FillBrush>
-              <SolidColorBrush>
-                <Color A="0" R="0" G="0" B="0"></Color>
-              </SolidColorBrush>
-            </FillBrush>
-          </Brushes>
-          <Rotation>Rotation0</Rotation>
-          <OutlineThickness>1</OutlineThickness>
-          <IsOutlined>False</IsOutlined>
-          <BorderStyle>SolidLine</BorderStyle>
-          <Margin>
-            <DYMOThickness Left="0" Top="0" Right="0" Bottom="0" />
-          </Margin>
-          <StrokeWidth>1</StrokeWidth>
-          <DashPattern>SolidLine</DashPattern>
-          <LineType>Horizontal</LineType>
-          <ObjectLayout>
-            <DYMOPoint>
-              <X>0.099055</X>
-              <Y>0.359213</Y>
-            </DYMOPoint>
-            <Size>
-              <Width>2.051181</Width>
-              <Height>0.011811</Height>
-            </Size>
-          </ObjectLayout>
-        </LineObject></LabelObjects>
+      </LabelObjects>
     </DynamicLayoutManager>
   </DYMOLabel>
   <LabelApplication>Blank</LabelApplication>
