@@ -43,6 +43,7 @@ const { createShutdown } = require('./shutdown');
 const { createGpuGuard } = require('./gpuGuard');
 const { createConnectivity, createNetProbe, createRequestErrorMonitor } = require('./connectivity');
 const { createMainWindow } = require('./windows/main');
+const { createCustomerDisplay } = require('./windows/customerDisplay');
 
 /** The folder that contains package.json: `app.asar` when installed, the project folder in development. */
 const APP_ROOT = nodePath.resolve(__dirname, '..', '..');
@@ -177,6 +178,8 @@ async function bootstrap(overrides = {}) {
   let updaterTimer = null;
   let config = null;
   let syncPower = () => {};
+  // the customer display on the second screen (windows/customerDisplay.js), built with the other services
+  let customerDisplay = null;
 
   const getMainWindow = () => (mainController && !mainController.window.isDestroyed() ? mainController.window : null);
 
@@ -252,6 +255,7 @@ async function bootstrap(overrides = {}) {
   const notify = createNotifier({ Notification: electron.Notification, log });
 
   function onPosLoaded() {
+    if (customerDisplay && config) customerDisplay.sync(config.get('customerDisplay.enabled', false) === true);
     perf.mark('pos-loaded');
     perf.logOnce();
     if (updater !== null && updaterTimer === null) {
@@ -263,6 +267,7 @@ async function bootstrap(overrides = {}) {
   function onMainWindowClosed(controller) {
     if (mainController === controller) mainController = null;
     syncPower();
+    if (customerDisplay) customerDisplay.close();
     if (platform !== 'darwin') shutdown.quit();
   }
 
@@ -499,6 +504,8 @@ async function bootstrap(overrides = {}) {
     const loginItem = createLoginItem({ app, platform, isPackaged, log });
     loginItem.apply(config.get('startup.openAtLogin', false) === true);
     syncPower();
+    customerDisplay = createCustomerDisplay({ BrowserWindow: WindowClass, screen: electron.screen, getMainWindow, getServerUrl, platform, log });
+    customerDisplay.sync(config.get('customerDisplay.enabled', false) === true);
 
     security.configureSession(electron.session.defaultSession);
     createRequestErrorMonitor({
@@ -516,6 +523,8 @@ async function bootstrap(overrides = {}) {
       ipcHandle.pushState({ config: config.publicState() });
       if (next.serverUrl !== previous.serverUrl) preconnect(getServerUrl());
       if (JSON.stringify(next.power) !== JSON.stringify(previous.power)) syncPower();
+      if (JSON.stringify(next.customerDisplay) !== JSON.stringify(previous.customerDisplay)) customerDisplay.sync(Boolean(next.customerDisplay && next.customerDisplay.enabled === true));
+      if (next.serverUrl !== previous.serverUrl && customerDisplay) customerDisplay.sync();
       if (next.startup && previous.startup && next.startup.openAtLogin !== previous.startup.openAtLogin) loginItem.apply(next.startup.openAtLogin === true);
     });
 

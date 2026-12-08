@@ -11,6 +11,7 @@ export function mountGeneral(ctx) {
     login: $('#sw-login'),
     full: $('#sw-fullscreen'),
     awake: $('#sw-awake'),
+    customer: $('#sw-customer-display'),
     status: $('#general-status'),
     accel: $('#sw-accel'),
     compat: $('#compat-notice'),
@@ -20,16 +21,17 @@ export function mountGeneral(ctx) {
     restartLater: $('#restart-later'),
   };
 
-  let saved = { openAtLogin: false, startFullScreen: false, keepAwake: true };
+  let saved = { openAtLogin: false, startFullScreen: false, keepAwake: true, customerDisplay: false };
   let saving = false;
   let again = false;
   let restartNeeded = false;
 
-  const readForm = () => ({ openAtLogin: el.login.checked, startFullScreen: el.full.checked, keepAwake: el.awake.checked });
+  const readForm = () => ({ openAtLogin: el.login.checked, startFullScreen: el.full.checked, keepAwake: el.awake.checked, customerDisplay: el.customer.checked });
   const writeForm = (values) => {
     el.login.checked = !!values.openAtLogin;
     el.full.checked = !!values.startFullScreen;
     el.awake.checked = !!values.keepAwake;
+    el.customer.checked = !!values.customerDisplay;
   };
 
   ctx.store.subscribe((state) => {
@@ -38,6 +40,7 @@ export function mountGeneral(ctx) {
       openAtLogin: !!(config.startup && config.startup.openAtLogin),
       startFullScreen: !!(config.window && config.window.startFullScreen),
       keepAwake: config.power ? config.power.keepAwake !== false : true,
+      customerDisplay: !!(config.customerDisplay && config.customerDisplay.enabled === true),
     };
     if (!saving) writeForm(saved);
     el.loginRow.hidden = ctx.platform === 'linux';
@@ -81,7 +84,7 @@ export function mountGeneral(ctx) {
       showStatus(el.status, 'danger', messageOf(response));
     }
   }
-  for (const input of [el.login, el.full, el.awake]) input.addEventListener('change', saveGeneral);
+  for (const input of [el.login, el.full, el.awake, el.customer]) input.addEventListener('change', saveGeneral);
 
   el.accel.addEventListener('change', async () => {
     const wanted = el.accel.checked;

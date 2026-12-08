@@ -55,6 +55,8 @@ const DEFAULTS = deepFreeze({
   updates: { autoDownload: true },
   startup: { openAtLogin: false },
   power: { keepAwake: true },
+  // the customer display on a second screen (windows/customerDisplay.js): off until a shop switches it on, a computer's second screen is often the staff's own
+  customerDisplay: { enabled: false },
 });
 
 /** Every key v1.6.1 wrote at the root of config.json. They are never part of the v2 snapshot. */
@@ -418,10 +420,11 @@ function validateDrawer(input) {
 }
 
 /**
- * The General tab: start with the computer, start in full screen, keep the computer awake (SPEC 18b D2, D3, R2).
+ * The General tab: start with the computer, start in full screen, keep the computer awake (SPEC 18b D2, D3, R2), and the customer display on the
+ * second screen (2026-12-08).
  *
- * @param {unknown} input {openAtLogin?, startFullScreen?, keepAwake?}
- * @returns {{ok: true, value: {openAtLogin?: boolean, startFullScreen?: boolean, keepAwake?: boolean}}|{ok: false, code: string, message: string}}
+ * @param {unknown} input {openAtLogin?, startFullScreen?, keepAwake?, customerDisplay?}
+ * @returns {{ok: true, value: {openAtLogin?: boolean, startFullScreen?: boolean, keepAwake?: boolean, customerDisplay?: boolean}}|{ok: false, code: string, message: string}}
  */
 function validateGeneral(input) {
   if (!isPlainObject(input)) return invalid('The general settings are missing.');
@@ -430,6 +433,7 @@ function validateGeneral(input) {
     ['openAtLogin', 'Starting with the computer'],
     ['startFullScreen', 'Starting in full screen'],
     ['keepAwake', 'Keeping the computer awake'],
+    ['customerDisplay', 'Customer display'],
   ];
   for (const [key, label] of fields) {
     if (input[key] === undefined) continue;
@@ -819,6 +823,7 @@ function createConfig({ Store, log, defaults = DEFAULTS, password = require('./p
         if (value.openAtLogin !== undefined) entries['startup.openAtLogin'] = value.openAtLogin;
         if (value.startFullScreen !== undefined) entries['window.startFullScreen'] = value.startFullScreen;
         if (value.keepAwake !== undefined) entries['power.keepAwake'] = value.keepAwake;
+        if (value.customerDisplay !== undefined) entries['customerDisplay.enabled'] = value.customerDisplay;
         return entries;
       }),
 
