@@ -271,6 +271,7 @@ async function bootstrap(overrides = {}) {
     const controller = createMainWindow({
       BrowserWindow: WindowClass,
       app,
+      testMode,
       screen: electron.screen,
       config: early,
       security,

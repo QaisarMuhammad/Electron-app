@@ -12,6 +12,7 @@
  * A successful connectivity probe (fed through `controller.handleConnectivityStatus`) reloads the POS by itself.
  */
 
+const { raiseWhenReused } = require('../raise');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { attachContextMenu } = require('./contextMenu');
@@ -431,7 +432,7 @@ const guardedApps = new WeakSet();
  *   (the secure flags and the app preload, passed explicitly because a child does not inherit the preload).
  * @returns {boolean} False when the listener was already installed for this app.
  */
-function installWebContentsGuards({ app, security, registry, openExternal, notify, log, createChildWindow }) {
+function installWebContentsGuards({ app, security, registry, openExternal, notify, log, createChildWindow, onContents }) {
   if (guardedApps.has(app)) return false;
   guardedApps.add(app);
 
@@ -451,6 +452,12 @@ function installWebContentsGuards({ app, security, registry, openExternal, notif
       registerWebContents(registry, contents, []);
     } catch (err) {
       log.error('could not register a new window', errorText(err));
+    }
+    try {
+      // after the guards, so that a refused navigation is already marked as refused
+      if (onContents) onContents(contents);
+    } catch (err) {
+      log.error('could not watch a new window', errorText(err));
     }
   });
   return true;
@@ -843,6 +850,8 @@ function createMainWindow(deps) {
     notify,
     log,
     createChildWindow: () => ({ autoHideMenuBar: true, webPreferences: { ...remotePreferences }, ...(icon ? { icon } : {}) }),
+    // a window reused by name (POS <-> Dashboard) comes to the front (../raise.js)
+    onContents: (contents) => raiseWhenReused(contents, { app, BrowserWindow, platform, quiet: deps.testMode === true }),
   });
 
   // -- create the window -----------------------------------------------------------------------------------------------
