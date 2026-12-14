@@ -24,6 +24,7 @@ const path = require('node:path');
 const { buildLabelPlan, LabelPayloadError } = require('./plan');
 const { buildPrintScript, prepareLabelXml, LIST_PRINTERS_SCRIPT } = require('./script');
 const { pickDymoPrinter } = require('./printers');
+const { fitStrikeLine } = require('./strike');
 const { createDymoWindowManager, DymoWindowError, DYMO_IDLE_DISPOSE_MS } = require('./window');
 const { currencySymbol: defaultCurrencySymbol } = require('../currency');
 const { PrintError, ERROR_CODES, ok, toResult, userMessage, clipDetail } = require('../../errors');
@@ -285,7 +286,7 @@ function createDymoService({
 
       for (const plan of plans) {
         const script = buildPrintScript({
-          labelXml: xmlByFile.get(plan.templateFile),
+          labelXml: fitStrikeLine(xmlByFile.get(plan.templateFile), plan.ops),
           ops: plan.ops,
           printerName: printer.name,
           nameSuffix: String(timers.now()),
