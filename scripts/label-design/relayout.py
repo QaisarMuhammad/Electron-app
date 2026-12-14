@@ -6,8 +6,11 @@ Re-lays out every DYMO label template the app uses (labels/*.dymo) on one clean 
     python3 scripts/label-design/relayout.py --check    # only prints the audit (bounds, overlaps, minimum sizes)
 
 What it changes: only GEOMETRY and TYPE of the objects the app already fills (position, size, font size, alignment, rotation), the page of the
-70x54 designs 1, 3 and 4, and a few thin divider lines. Object NAMES, kinds, barcode/QR settings and the fit mode (AlwaysFit) are untouched, so the
+70x54 designs 1, 3 and 4. Object NAMES, kinds, barcode/QR settings and the fit mode (AlwaysFit) are untouched, so the
 plan in src/main/printing/dymo/plan.js fills exactly the same objects as before (tests/dymo/templates.test.js proves it).
+There is NO divider line under the title: a thin line (LineTitle) used to be added there, and on shop printers it landed across the first text row
+(the label looked struck through), so it was removed on 2026-11-25. The only lines a label has are the ones its original design had: the strike-through of
+an old sale price and the separator between stacked barcodes (both named LineObject0).
 All coordinates below are millimetres from the top-left corner of the printable page. DYMO stores inches, relative to the page rectangle.
 
 The preview (docs/label-design/preview.html) is drawn from the .dymo files with an approximation of DYMO's "always fit" text; it is a design aid,
@@ -67,7 +70,6 @@ LAYOUTS = {
             'TextObject11': t(27.5, 18.5, 26.1, 3.4, 7.5, 'R', 'M'),
             **FOOT32,
         },
-        'lines': {'LineTitle': ('H', M32, 7.75, W32)},
     },
     'Labeldesign_sale.dymo': {
         'objects': {
@@ -79,7 +81,6 @@ LAYOUTS = {
             'TextObject11': t(27.5, 18.5, 26.1, 3.4, 7.5, 'R', 'M'),
             **FOOT32,
         },
-        'lines': {'LineTitle': ('H', M32, 7.75, W32)},
         'strike': {'LineObject0': ('H', 27.5, 8.2 + 1.65, 11.5)},
     },
     'Labeldesign2.dymo': {
@@ -92,7 +93,6 @@ LAYOUTS = {
             'Text_barcode': t(41.0, 20.0, 13.6, 3.0, 6.5, 'C', 'M'),
             'TextObject11': t(M32, 24.6, W32, 3.6, 8.5, 'L', 'M'),
         },
-        'lines': {'LineTitle': ('H', M32, 7.75, W32)},
     },
     'Labeldesign3.dymo': {
         'objects': {
@@ -106,7 +106,6 @@ LAYOUTS = {
             'Text_barcode': t(41.0, 23.4, 13.6, 2.8, 6.5, 'C', 'M'),
             'TextObject11': t(M32, 24.6, 38.0, 3.6, 8.5, 'L', 'M'),
         },
-        'lines': {'LineTitle': ('H', M32, 7.75, W32)},
         'strike': {'LineObject0': ('H', 19.8, 8.2 + 1.75, 12.6)},
     },
     'mukltipleBarcode.dymo': {
@@ -133,7 +132,6 @@ LAYOUTS = {
             'TEXT_5': t(M32, 22.4, 34.0, 3.1, 8, 'L', 'M'), 'TextObject1': t(M32, 25.6, 34.0, 2.6, 6.5, 'L', 'M'),
             'TextObject10': t(36.5, 23.1, 9.0, 3.2, 7, 'R', 'M'), 'ShapeObject0': box(46.8, 23.1, 3.2, 3.2),
         },
-        'lines': {'LineTitle': ('H', M32, 4.95, W32)},
     },
     '25_25_repair.dymo': {
         'base': '25_25_qrcode.dymo',
@@ -152,7 +150,6 @@ LAYOUTS = {
             'TextObject11': t(36.5, 30.5, 24.2, 9.5, 11, 'R', 'T'),
             'BARCODE': box(8.0, 42.6, 46.7, 5.6), 'TextObject1': t(8.0, 48.4, 46.7, 3.0, 8, 'C', 'M'),
         },
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign_sale.dymo': {
         'objects': {
@@ -164,7 +161,6 @@ LAYOUTS = {
             'TextObject11': t(M70, 38.2, W70, 4.2, 11, 'C', 'M'),
             'BARCODE': box(8.0, 43.2, 46.7, 5.0), 'TextObject1': t(8.0, 48.5, 46.7, 3.0, 8, 'C', 'M'),
         },
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
         'strike': {'LineObject0': ('H', 41.0, 17.9, 19.7)},
     },
     '70_54_Labeldesign2.dymo': {
@@ -175,7 +171,6 @@ LAYOUTS = {
             'TEXT_3': t(M70, 41.2, 36.0, 9.4, 30, 'L', 'M'),
             'TextObject11': t(38.0, 41.4, 22.7, 9.0, 10, 'R', 'M'),
         },
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign3.dymo': {
         'objects': {
@@ -186,7 +181,6 @@ LAYOUTS = {
             'TEXT_3': t(M70, 44.4, 36.0, 7.0, 24, 'L', 'M'),
             'TextObject11': t(38.0, 40.0, 22.7, 11.4, 10, 'R', 'M'),
         },
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
         'strike': {'LineObject0': ('H', M70, 42.2, 14.5)},
     },
     '70_54_LabeldesignRepair.dymo': {
@@ -200,7 +194,6 @@ LAYOUTS = {
             'TEXT_5': t(M70, 41.0, 40.0, 4.6, 11, 'L', 'M'), 'TextObject1': t(M70, 45.9, 40.0, 4.0, 9, 'L', 'M'),
             'TextObject10': t(44.5, 41.2, 12.0, 4.4, 10, 'R', 'M'), 'ShapeObject0': box(57.4, 41.4, 3.8, 3.8),
         },
-        'lines': {'LineTitle': ('H', M70, 10.2, W70)},
     },
     '70_54_mukltipleBarcode.dymo': {
         'page': '70_54_Labeldesign2.dymo', 'base': 'mukltipleBarcode.dymo',
@@ -227,17 +220,14 @@ LAYOUTS = {
     'Labeldesign6_nameQr.dymo': {
         'base': 'Labeldesign2.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 8.2, 15, 'C', 'M'), 'QRCodeObject0': box(3.0, 10.2, 17.0, 17.0), 'Text_barcode': t(23.0, 14.5, 30.0, 8.0, 14, 'L', 'M')},
-        'lines': {'LineTitle': ('H', M32, 9.2, W32)},
     },
     'Labeldesign8_namePriceBarcode.dymo': {
         'base': 'Labeldesign1_1.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 7.4, 15, 'C', 'M'), 'TEXT_3': t(M32, 9.0, W32, 8.8, 24, 'C', 'M'), 'BARCODE': box(4.0, 18.6, 47.1, 5.6), 'TextObject1': t(9.5, 24.4, 36.1, 3.6, 7, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M32, 8.4, W32)},
     },
     'Labeldesign9_namePriceQr.dymo': {
         'base': 'Labeldesign2.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 7.4, 15, 'C', 'M'), 'QRCodeObject0': box(3.0, 9.6, 17.5, 17.5), 'TEXT_3': t(22.0, 10.0, 31.6, 10.5, 26, 'R', 'M'), 'Text_barcode': t(22.0, 21.0, 31.6, 5.5, 10, 'R', 'M')},
-        'lines': {'LineTitle': ('H', M32, 8.4, W32)},
     },
     '70_54_Labeldesign5_nameBarcode.dymo': {
         'base': '70_54_Labeldesign_sale.dymo', 'auto_drop': True,
@@ -246,17 +236,14 @@ LAYOUTS = {
     '70_54_Labeldesign6_nameQr.dymo': {
         'base': '70_54_Labeldesign2.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'QRCodeObject0': box(4.0, 15.4, 32.0, 32.0), 'Text_barcode': t(38.0, 24.0, 22.7, 12.0, 16, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign8_namePriceBarcode.dymo': {
         'base': '70_54_Labeldesign_sale.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'TEXT_3': t(M70, 14.6, W70, 14.0, 36, 'C', 'M'), 'BARCODE': box(8.0, 30.4, 46.7, 12.0), 'TextObject1': t(8.0, 43.0, 46.7, 6.0, 12, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign9_namePriceQr.dymo': {
         'base': '70_54_Labeldesign2.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'QRCodeObject0': box(3.0, 15.0, 26.0, 26.0), 'TEXT_3': t(32.0, 16.0, 28.7, 16.0, 32, 'R', 'M'), 'Text_barcode': t(32.0, 33.0, 28.7, 8.0, 12, 'R', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
 
     # ------------------------------------------------------------------------------------------------ gadget / repair shop designs: 10 price tag, 11 IMEI/serial, 12 accessory tag, 13 sale tag, repair bag tag
@@ -264,7 +251,6 @@ LAYOUTS = {
         'base': 'Labeldesign1_1.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 9.0, 17, 'C', 'M'), 'TEXT_3': t(M32, 10.6, W32, 11.5, 34, 'C', 'M'),
                     'TEXT_4': t(M32, 22.8, 17.0, 3.8, 9, 'L', 'M'), 'TEXT': t(19.0, 22.8, 17.0, 3.8, 9, 'C', 'M'), 'TextObject11': t(36.5, 22.8, 17.1, 3.8, 8, 'R', 'M')},
-        'lines': {'LineTitle': ('H', M32, 9.9, W32)},
     },
     'Labeldesign11_serial.dymo': {
         'base': 'Labeldesign1_1.dymo', 'auto_drop': True,
@@ -275,13 +261,11 @@ LAYOUTS = {
         'base': 'Labeldesign1_1.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 7.4, 15, 'C', 'M'), 'TEXT_4': t(M32, 9.2, 27.0, 4.2, 10, 'L', 'M'), 'TEXT': t(M32, 13.6, 27.0, 4.2, 10, 'L', 'M'),
                     'TEXT_3': t(29.0, 9.2, 24.6, 8.6, 22, 'R', 'M'), 'BARCODE': box(4.0, 19.2, 47.1, 5.2), 'TextObject1': t(9.5, 24.6, 36.1, 3.4, 7, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M32, 8.4, W32)},
     },
     'Labeldesign13_saleTag.dymo': {
         'base': 'Labeldesign_sale.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': t(M32, 0.6, W32, 7.4, 15, 'C', 'M'), 'Text_was': t(M32, 9.2, 24.0, 5.0, 14, 'L', 'M'), 'TEXT__1': t(28.0, 9.2, 25.6, 5.0, 13, 'R', 'M'),
                     'TEXT_3': t(M32, 14.6, W32, 7.4, 22, 'C', 'M'), 'BARCODE': box(4.0, 22.2, 47.1, 3.4), 'TextObject1': t(9.5, 25.8, 36.1, 2.6, 6, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M32, 8.4, W32)},
         'strike': {'LineObject0': ('H', M32, 9.2 + 2.5, 24.0)},
     },
     'LabeldesignRepairBag.dymo': {
@@ -289,13 +273,11 @@ LAYOUTS = {
         'objects': {'ItemNameVal': t(M32, 0.5, W32, 4.4, 10, 'L', 'M'), 'TextObject5': t(M32, 5.4, 36.0, 6.6, 18, 'L', 'M'), 'TextObject6': t(M32, 12.4, 36.0, 5.2, 15, 'L', 'M'),
                     'QRCodeObject0': box(39.5, 5.4, 14.0, 14.0), 'TEXT4': t(37.5, 19.8, 17.6, 3.2, 8, 'C', 'M'),
                     'TEXT_5': t(M32, 19.6, 34.0, 3.4, 8, 'L', 'M'), 'TextObject1': t(M32, 23.4, 34.0, 3.0, 8, 'L', 'M')},
-        'lines': {'LineTitle': ('H', M32, 5.0, W32)},
     },
     '70_54_Labeldesign10_priceTag.dymo': {
         'base': '70_54_Labeldesign2.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'TEXT_3': t(M70, 15.0, W70, 19.0, 48, 'C', 'M'),
                     'TEXT_4': t(M70, 38.0, 28.0, 6.0, 14, 'L', 'M'), 'TEXT': t(32.0, 38.0, 28.7, 6.0, 14, 'R', 'M'), 'TextObject11': t(M70, 45.0, W70, 5.5, 12, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign11_serial.dymo': {
         'base': '70_54_Labeldesign_sale.dymo', 'auto_drop': True,
@@ -306,13 +288,11 @@ LAYOUTS = {
         'base': '70_54_Labeldesign_sale.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'TEXT_4': t(M70, 15.2, 34.0, 6.0, 14, 'L', 'M'), 'TEXT': t(M70, 21.6, 34.0, 6.0, 14, 'L', 'M'),
                     'TEXT_3': t(38.0, 15.2, 22.7, 12.4, 28, 'R', 'M'), 'BARCODE': box(8.0, 30.0, 46.7, 12.5), 'TextObject1': t(8.0, 43.2, 46.7, 5.5, 11, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
     },
     '70_54_Labeldesign13_saleTag.dymo': {
         'base': '70_54_Labeldesign_sale.dymo', 'auto_drop': True,
         'objects': {'ItemNameVal': TITLE70, 'Text_was': t(M70, 15.2, 28.0, 8.0, 18, 'L', 'M'), 'TEXT__1': t(32.0, 15.2, 28.7, 8.0, 16, 'R', 'M'),
                     'TEXT_3': t(M70, 24.4, W70, 14.0, 44, 'C', 'M'), 'BARCODE': box(8.0, 40.0, 46.7, 7.0), 'TextObject1': t(8.0, 47.2, 46.7, 3.8, 9, 'C', 'M')},
-        'lines': {'LineTitle': ('H', M70, 13.2, W70)},
         'strike': {'LineObject0': ('H', M70, 15.2 + 4.0, 28.0)},
     },
     '70_54_LabeldesignRepairBag.dymo': {
@@ -320,7 +300,6 @@ LAYOUTS = {
         'objects': {'ItemNameVal': t(M70, 1.5, W70, 8.0, 16, 'L', 'M'), 'TextObject5': t(M70, 11.5, 38.0, 11.0, 28, 'L', 'M'), 'TextObject6': t(M70, 23.5, 38.0, 8.0, 20, 'L', 'M'),
                     'QRCodeObject0': box(43.0, 11.5, 17.7, 17.7), 'TEXT4': t(41.0, 29.6, 21.7, 4.0, 10, 'C', 'M'),
                     'TEXT_5': t(M70, 36.0, 38.0, 5.0, 12, 'L', 'M'), 'TextObject1': t(M70, 42.0, 38.0, 5.0, 11, 'L', 'M')},
-        'lines': {'LineTitle': ('H', M70, 10.2, W70)},
     },
 }
 

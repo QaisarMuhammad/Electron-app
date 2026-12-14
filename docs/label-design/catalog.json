@@ -942,15 +942,6 @@
      "fs": 12,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1082,15 +1073,6 @@
      "fs": 11,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1169,15 +1151,6 @@
      "x": 2,
      "y": 19.05,
      "w": 28,
-     "h": 0.3,
-     "line": "Horizontal"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
      "h": 0.3,
      "line": "Horizontal"
     }
@@ -1295,15 +1268,6 @@
      "y": 42.6,
      "w": 46.7,
      "h": 5.6
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1419,15 +1383,6 @@
      "fs": 10,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1574,15 +1529,6 @@
      "fs": 10,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1659,15 +1605,6 @@
      "fs": 16,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1717,15 +1654,6 @@
      "fs": 12,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1775,15 +1703,6 @@
      "fs": 12,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -1929,15 +1848,6 @@
      "y": 41.4,
      "w": 3.8,
      "h": 3.8
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 10.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2020,15 +1930,6 @@
      "fs": 20,
      "ha": "Left",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 10.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2164,15 +2065,6 @@
      "fs": 11,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 2,
-     "y": 13.05,
-     "w": 58.7,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2389,15 +2281,6 @@
      "fs": 8,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 9.75,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2529,15 +2412,6 @@
      "fs": 7,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 8.25,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2616,15 +2490,6 @@
      "x": 1.5,
      "y": 11.55,
      "w": 24,
-     "h": 0.3,
-     "line": "Horizontal"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 8.25,
-     "w": 52.1,
      "h": 0.3,
      "line": "Horizontal"
     }
@@ -2742,15 +2607,6 @@
      "fs": 7.5,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 7.6,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -2866,15 +2722,6 @@
      "fs": 8.5,
      "ha": "Left",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 7.6,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3021,15 +2868,6 @@
      "fs": 8.5,
      "ha": "Left",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 7.6,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3106,15 +2944,6 @@
      "fs": 14,
      "ha": "Left",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 9.05,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3164,15 +2993,6 @@
      "fs": 7,
      "ha": "Center",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 8.25,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3222,15 +3042,6 @@
      "fs": 10,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 8.25,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3376,15 +3187,6 @@
      "y": 23.1,
      "w": 3.2,
      "h": 3.2
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 4.8,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3467,15 +3269,6 @@
      "fs": 15,
      "ha": "Left",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 4.85,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },
@@ -3611,15 +3404,6 @@
      "fs": 7.5,
      "ha": "Right",
      "va": "Middle"
-    },
-    {
-     "type": "LineObject",
-     "name": "LineTitle",
-     "x": 1.5,
-     "y": 7.6,
-     "w": 52.1,
-     "h": 0.3,
-     "line": "Horizontal"
     }
    ]
   },

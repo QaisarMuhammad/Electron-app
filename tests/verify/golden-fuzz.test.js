@@ -552,7 +552,7 @@ test('templates (DG-1, intended difference to v1.6.1): 70_54_Labeldesign2.dymo i
   assert.notEqual(read('Labeldesign2.dymo'), read('Labeldesign3.dymo'), 'so is the 32x57 pair');
 
   // the strike-through rule over the old price is sale artwork: only the sale templates hold it (the framework cannot address a line, so the printed-object list below cannot show it)
-  // (the thin divider under the title, LineTitle, is part of every label since 2026-11-20 and is not a strike-through: the strike-through is the object LineObject0)
+  // (the strike-through is the object LineObject0; a label has no divider line under its title)
   const strike = /<LineObject>(?:(?!<\/LineObject>)[\s\S])*?<Name>LineObject0<\/Name>/;
   for (const file of ['Labeldesign2.dymo', '70_54_Labeldesign2.dymo']) assert.doesNotMatch(read(file), strike, `${file}: no strike-through line on a normal label`);
   for (const file of ['Labeldesign3.dymo', '70_54_Labeldesign3.dymo']) assert.match(read(file), strike, `${file}: the sale label keeps its strike-through line`);

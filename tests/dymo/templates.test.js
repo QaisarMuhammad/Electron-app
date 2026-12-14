@@ -181,12 +181,30 @@ test('every object of a design 2 template (non-sale and sale, both sizes) is fil
   }
 });
 
+test('NO label has a line under its title: the divider (LineTitle) landed across the first text row on shop printers and was removed (2026-11-25)', () => {
+  const lineNames = (file) => [...fs.readFileSync(path.join(LABELS_DIR, file), 'utf8').matchAll(/<LineObject>[\s\S]*?<Name>([^<]*)<\/Name>/g)].map((match) => match[1]);
+  const lines = Object.fromEntries(files.map((file) => [file, lineNames(file)]));
+  for (const [file, names] of Object.entries(lines)) {
+    assert.ok(!names.includes('LineTitle'), `${file}: a thin line under the title is not wanted`);
+    // the only lines left are the ones the ORIGINAL designs had: the strike-through of the old sale price and the separator of the two stacked barcodes
+    for (const name of names) assert.equal(name, 'LineObject0', `${file}: ${name}`);
+  }
+  // ...and those are still there where they belong (no collateral damage)
+  for (const file of ['Labeldesign3.dymo', '70_54_Labeldesign3.dymo', 'Labeldesign13_saleTag.dymo', '70_54_Labeldesign13_saleTag.dymo', 'Labeldesign_sale.dymo', '70_54_Labeldesign_sale.dymo']) {
+    assert.deepEqual(lines[file], ['LineObject0'], `${file}: the sale label keeps its strike-through`);
+  }
+  for (const file of ['mukltipleBarcode.dymo', '70_54_mukltipleBarcode.dymo']) assert.deepEqual(lines[file], ['LineObject0'], `${file}: keeps the separator between the stacked barcodes`);
+  // every other template (normal labels, repair labels, tags) has no line at all
+  const withLines = Object.keys(lines).filter((file) => lines[file].length > 0).sort();
+  assert.equal(withLines.length, 8, `only the 8 sale / multi-barcode templates have a line: ${withLines.join(', ')}`);
+});
+
 test('the "was" and "OFF" captions and the strike-through line belong to the sale design 2 templates only: a normal 70x54 label no longer prints them (DG-1)', () => {
   for (const size of ['32x57', '70x54']) {
     const normal = TEMPLATES[size].design2;
     const sale = TEMPLATES[size].design2Sale;
     assert.notEqual(readTemplate(normal), readTemplate(sale), `${size}: the pair is a real pair (v1.6.1 shipped the 70x54 sale template twice)`);
-    // the strike-through line is the object named LineObject0; the thin divider under the title (LineTitle) is part of the layout of every label and is not a strike-through
+    // the strike-through line is the object named LineObject0 (a label has no divider under its title any more: see the test further down)
     const strike = /<LineObject>(?:(?!<\/LineObject>)[\s\S])*?<Name>LineObject0<\/Name>/;
     assert.doesNotMatch(readTemplate(normal), strike, `${normal}: no strike-through line on a normal label`);
     assert.match(readTemplate(sale), strike, `${sale}: the sale label keeps its strike-through line`);
