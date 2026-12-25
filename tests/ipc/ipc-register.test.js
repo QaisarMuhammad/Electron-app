@@ -26,6 +26,9 @@ function setup({ trusted = () => true } = {}) {
     checkForUpdates: spy('checkForUpdates', { status: 'none' }), installUpdate: spy('installUpdate'), openLogsFolder: spy('openLogsFolder'),
     copyDiagnostics: spy('copyDiagnostics', 'text'), resetAll: spy('resetAll'),
     connection: { getStatus: spy('getStatus', { online: true }), retryNow: spy('retryNow'), networkOnline: spy('networkOnline'), openSettings: spy('openSettings') },
+    // what the POS page's window channels reach (feature 'window-1'): the main window's full screen, and the same Settings opener as the menu
+    openSettings: spy('openSettingsFromPage', { ok: true }),
+    window: { getState: spy('windowGetState', { ok: true, details: { fullScreen: false } }), setFullScreen: spy('windowSetFullScreen', { ok: true, details: { fullScreen: true } }) },
     password: { submit: spy('submit'), cancel: spy('cancel'), getLockout: spy('getLockout', { locked: false, retryAfterSec: 0 }) },
   };
   const printService = { printReceipt: spy('printReceipt'), printBarcode: spy('printBarcode'), openDrawer: spy('openDrawer') };
@@ -48,6 +51,7 @@ test('every handler asks the security module with the right area before it does 
   const { handlers, listeners, checks } = setup();
   const expected = {
     'print-receipt': 'remote', 'print-barcode': 'remote', 'open-drawer': 'remote', 'app-info': 'remote', 'list-printers': 'remote',
+    'window-get-state': 'remote', 'window-set-full-screen': 'remote', 'window-open-settings': 'remote',
     'desktop:connection:getStatus': 'connection', 'desktop:connection:retryNow': 'connection', 'desktop:connection:openSettings': 'connection',
     'desktop:window:close': 'window',
     'desktop:password:submit': 'password', 'desktop:password:cancel': 'password', 'desktop:password:getLockout': 'password',
@@ -115,7 +119,7 @@ test('app-info reports the api version and features without any other field of t
   const { handlers } = setup();
   assert.deepEqual(await handlers.get('app-info')(event), { name: 'Gadgets POS', version: '2.0.0', platform: 'win32', apiVersion: API_VERSION, features: [...FEATURES] });
   assert.equal(API_VERSION, 2);
-  assert.deepEqual([...FEATURES], ['ack-print', 'drawer', 'printer-list', 'label-designs-1']);
+  assert.deepEqual([...FEATURES], ['ack-print', 'drawer', 'printer-list', 'label-designs-1', 'window-1']);
 });
 
 test('a service that throws becomes an UNKNOWN Result and a log line; a fire-and-forget failure becomes a native box', async () => {
@@ -213,4 +217,45 @@ test('the origin handler always sets returnValue and can be removed; the alias a
   assert.equal(broken.returnValue, false, 'no frame at all');
   remove();
   assert.equal(listeners.size, 0);
+});
+
+// -- the window and Settings of the POS page (feature 'window-1') -------------------------------------------------------------
+
+test('the window channels reach the main window and the Settings opener with what the page sent, and a tab that is not a string is not passed on', async () => {
+  const { handlers, calls } = setup();
+  assert.deepEqual(await handlers.get('window-get-state')(event, 'ignored'), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(await handlers.get('window-set-full-screen')(event, false, 'ignored'), { ok: true, details: { fullScreen: true } });
+  await handlers.get('window-open-settings')(event, 'printers', 'ignored');
+  await handlers.get('window-open-settings')(event, { evil: true });
+  await handlers.get('window-open-settings')(event);
+  assert.deepEqual(calls, [
+    ['windowGetState'],
+    ['windowSetFullScreen', false],
+    ['openSettingsFromPage', 'printers'],
+    ['openSettingsFromPage', undefined],
+    ['openSettingsFromPage', undefined],
+  ]);
+});
+
+test('a window or Settings call from a sender that is not trusted is refused with UNTRUSTED_SENDER and changes nothing', async () => {
+  const { handlers, calls, logs } = setup({ trusted: () => false });
+  for (const channel of ['window-get-state', 'window-set-full-screen', 'window-open-settings']) {
+    const result = await handlers.get(channel)(event, true);
+    assert.equal(result.ok, false, channel);
+    assert.equal(result.code, 'UNTRUSTED_SENDER', channel);
+  }
+  assert.deepEqual(calls, []);
+  assert.match(logs.entries.join('\n'), /window-set-full-screen refused for a sender that is not trusted/);
+});
+
+test('a window call that throws becomes an UNKNOWN Result and a log line, never an exception into Electron', async () => {
+  const { handlers, desktopApi, logs } = setup();
+  desktopApi.window.getState = () => { throw new Error('window gone'); };
+  desktopApi.openSettings = () => { throw new Error('settings broke'); };
+  for (const channel of ['window-get-state', 'window-open-settings']) {
+    const result = await handlers.get(channel)(event);
+    assert.equal(result.code, 'UNKNOWN', channel);
+    assert.doesNotMatch(result.message, /gone|broke/);
+  }
+  assert.match(logs.entries.join('\n'), /window-get-state failed unexpectedly \(window gone\)/);
 });

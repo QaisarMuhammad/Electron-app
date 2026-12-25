@@ -8,6 +8,7 @@
  *  1. The POS page (`window.electron`, source area `remote`, trusted only when the sender frame's ORIGIN is allowed):
  *       legacy, fire-and-forget   send-receipt-data  send-barcode-data  open-drawer-legacy
  *       acknowledged (invoke)     print-receipt  print-barcode  open-drawer  app-info  list-printers
+ *       the window and Settings   window-get-state  window-set-full-screen  window-open-settings  (answers: a Result; feature 'window-1'; main pushes `window-state` when the window enters or leaves full screen)
  *     The legacy ones cannot report a failure to the old web app, so the APP does: one native error box per error code per
  *     5 seconds (`errorBoxes`). The acknowledged ones answer a Result and show nothing; the web shows it.
  *  2. The app's own pages (`window.desktop`): `desktop:<area>:<name>`, trusted only when the sender window is registered for that
@@ -29,7 +30,9 @@ const { ERROR_CODES, PrintError, toResult } = require('./errors');
 const API_VERSION = 2;
 // 'label-designs-1': this app prints the label designs of catalog version 1 (design 5, 6, 8-13 and the repair bag tag, docs/label-design/catalog.json); the dashboard offers
 // only the designs the connected app supports (an older app lacks this feature and gets the four original designs)
-const FEATURES = Object.freeze(['ack-print', 'drawer', 'printer-list', 'label-designs-1']);
+// 'window-1': the page can ask whether the app's window is in full screen, enter or leave it, hear when it changes, and open the app's Settings (window.electron.getWindowState / setFullScreen / onWindowState /
+// openSettings): the dashboard's Full screen button tells the truth and leaves a full screen the app started in; an older app lacks this and the dashboard says which key leaves full screen
+const FEATURES = Object.freeze(['ack-print', 'drawer', 'printer-list', 'label-designs-1', 'window-1']);
 
 /** The channel the app preload asks synchronously, and the name the integration notes used for it. */
 const ORIGIN_CHANNEL = 'app:origin-allowed';
@@ -80,7 +83,7 @@ function registerOriginHandler({ ipcMain, security }) {
  * @param {{ info?: Function, warn?: Function, error?: Function }} deps.log
  * @param {{ printReceipt: Function, printBarcode: Function, openDrawer: Function }} deps.printService src/main/printing/jobs.js
  * @param {{ show: Function }} deps.errorBoxes src/main/errorBoxes.js
- * @param {object} deps.desktopApi src/main/desktopApi.js
+ * @param {object} deps.desktopApi src/main/desktopApi.js (the POS page's window and Settings calls use its `window` and `openSettings`)
  * @param {() => { name: string, version: string, platform: string }} deps.appInfo
  * @param {(sender: object) => void} deps.closeSenderWindow closes the window a `desktop:window:close` came from (never the POS window)
  * @param {{ send: (channel: string, payload: unknown) => void }} deps.settingsWindow receives `desktop:state` and `desktop:connection:status`
@@ -207,6 +210,13 @@ function registerIpc({ ipcMain, security, registry, log, printService, errorBoxe
     ['password', 'getLockout', () => desktopApi.password.getLockout()],
   ];
   for (const [area, name, run] of desktop) handle(`desktop:${area}:${name}`, area, run);
+
+  // ---- the POS page: its window (full screen) and the app's Settings ('window-1') ---------------------------------------------------
+  // The same trust check as the printing channels (the sender frame's ORIGIN is allowed). Only the MAIN window is controlled (desktopApi.window); Settings opens through the same function as the menu's
+  // "Printer and Settings", so "ask for the password before Settings opens" still applies (the password window comes first).
+  handle('window-get-state', 'remote', () => desktopApi.window.getState());
+  handle('window-set-full-screen', 'remote', (_event, on) => desktopApi.window.setFullScreen(on));
+  handle('window-open-settings', 'remote', (_event, tab) => desktopApi.openSettings(asTab(tab)));
 
   // ---- the network is back (sent by the app preload when the browser fires `online`) ---------------------------------
 

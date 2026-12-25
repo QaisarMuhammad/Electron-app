@@ -327,6 +327,44 @@ test('toggling full screen is remembered in window.fullScreen, from the menu and
   assert.equal(env.config.get('window.fullScreen'), true);
 });
 
+const windowStates = (contents) => contents.sent.filter((entry) => entry.channel === 'window-state').map((entry) => entry.args[0]);
+
+test('the controller says whether the window is in full screen, and sets it only when it has to; it answers the state asked for', () => {
+  const { controller, win } = setup();
+  assert.equal(controller.isFullScreen(), false);
+  assert.equal(controller.setFullScreen(true), true);
+  assert.equal(controller.isFullScreen(), true);
+  assert.deepEqual(win.calls.filter((call) => call.startsWith('setFullScreen')), ['setFullScreen:true']);
+  assert.equal(controller.setFullScreen(true), true, 'already so: nothing happens');
+  assert.deepEqual(win.calls.filter((call) => call.startsWith('setFullScreen')), ['setFullScreen:true']);
+  assert.equal(controller.setFullScreen(false), false);
+  assert.equal(controller.isFullScreen(), false);
+  assert.equal(controller.setFullScreen('yes'), false, 'only the boolean true enters full screen');
+  assert.equal(win.isFullScreen(), false);
+});
+
+test('the page in the window is told (window-state) whenever the window enters or leaves full screen, whoever did it', () => {
+  const { controller, win, contents } = setup();
+  controller.toggleFullScreen(); // the View menu / F11
+  win.setFullScreen(false); // the system's own button
+  controller.setFullScreen(true); // the page's own button
+  assert.deepEqual(windowStates(contents), [{ fullScreen: true }, { fullScreen: false }, { fullScreen: true }]);
+  win.emit('maximize');
+  assert.equal(windowStates(contents).length, 3, 'only full screen changes are pushed');
+});
+
+test('nothing is pushed to a page that is gone, and a window that is gone says it is not in full screen and cannot be changed', () => {
+  const { controller, win, contents } = setup();
+  controller.setFullScreen(true);
+  win.destroy();
+  const before = windowStates(contents).length;
+  assert.doesNotThrow(() => win.emit('leave-full-screen'));
+  assert.equal(windowStates(contents).length, before);
+  assert.equal(controller.isFullScreen(), false);
+  assert.equal(controller.setFullScreen(true), true, 'the answer is still the state asked for; no call reaches a destroyed window');
+  assert.equal(win.calls.filter((call) => call === 'setFullScreen:true').length, 1);
+});
+
 test('a failing config write is logged, never thrown into the window event', () => {
   const { env, win } = setup();
   env.config.set = () => {

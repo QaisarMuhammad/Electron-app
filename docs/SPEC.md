@@ -173,9 +173,20 @@ window.electron = {
   openCashDrawer(payload),         // invoke('open-drawer', payload)   payload: { password }
   getAppInfo(),                    // invoke('app-info') -> { name, version, platform, apiVersion: 2, features: ['ack-print','drawer','printer-list'] }
   getPrinters(),                   // invoke('list-printers') -> { system:[{name,displayName,isDefault,status}], dymo:[{name,modelName,isConnected}] }
+  // ---- the window and the app's Settings (feature 'window-1' in getAppInfo().features); each returns Promise<Result> ----
+  getWindowState(),                // invoke('window-get-state') -> { ok: true, details: { fullScreen: boolean } }   the MAIN window
+  setFullScreen(on),               // invoke('window-set-full-screen', on === true) -> { ok: true, details: { fullScreen: on } }   anything but a boolean is refused (INVALID_PAYLOAD) in main
+  onWindowState(callback),         // ipcRenderer.on('window-state'): callback({ fullScreen }) whenever the window enters or leaves full screen (F11, the View menu, the system too); returns a function that stops it
+  openSettings(tab),               // invoke('window-open-settings', tab?) -> Result: the menu's own opener (desktopApi.openSettings), so "ask for the password before Settings opens" still puts the password window first
 }
 ```
 `apiVersion` starts at 2. Never remove a function; add new ones.
+
+**The window and Settings (feature `window-1`).** The dashboard's Full screen button has to say the truth about the app's OWN window: a shop that starts in full screen (Settings > General > "Start in full screen") otherwise cannot leave it from the page,
+and in full screen the menu bar (Settings, Printers) is out of sight. The three channels `window-get-state`, `window-set-full-screen` and `window-open-settings` are judged as the POS page (area `remote`: the sender frame's ORIGIN is allowed), answer `UNTRUSTED_SENDER`
+to anyone else, and never throw into Electron. They act on the MAIN window only (`desktopApi.window`, through the main window controller `isFullScreen()` / `setFullScreen(on)`), also when the request comes from a window the page opened. The controller pushes
+`window-state` `{ fullScreen }` to the page of the main window on `enter-full-screen` and `leave-full-screen`, so the page never has to guess. `setFullScreen` answers the state asked for (on macOS the change finishes a moment later; the push has the truth).
+`openSettings` only OPENS the Settings window: the Settings API (`desktop:settings:*`) and the password API stay off the remote page (6.3). An older app has none of these four functions, so a page must feature-detect them (`typeof window.electron.getWindowState === 'function'`).
 
 The preload also owns the OFFLINE BANNER (section 11.3): a Shadow-DOM overlay driven by `online`/`offline` events and a main-process message `connectivity:status`.
 

@@ -367,7 +367,7 @@ test('open-drawer on a drawer that is switched off, or has no password, says so'
 test('app-info is { name, version, platform, apiVersion: 2, features }', async () => {
   const world = await boot();
   assert.deepEqual(await world.ipc.invoke('app-info', world.events.pos()), {
-    name: 'Gadgets POS', version: '2.0.0-test', platform: 'win32', apiVersion: 2, features: ['ack-print', 'drawer', 'printer-list', 'label-designs-1'],
+    name: 'Gadgets POS', version: '2.0.0-test', platform: 'win32', apiVersion: 2, features: ['ack-print', 'drawer', 'printer-list', 'label-designs-1', 'window-1'],
   });
   world.cleanup();
 });
@@ -731,7 +731,7 @@ test('every channel the two preloads send or invoke has a handler, so no call go
   for (const source of sources) {
     for (const match of source.matchAll(/(?:send|sendSync|invoke|invokeForResult)\(\s*'([^']+)'/g)) used.add(match[1]);
   }
-  assert.equal(used.size, 34, `the preloads use ${[...used].join(', ')}`);
+  assert.equal(used.size, 37, `the preloads use ${[...used].join(', ')}`);
   assert.ok(used.has('connectivity:networkOnline') && used.has('desktop:connection:networkOnline'), 'the two network-back notices are in the contract');
   for (const channel of used) {
     const registered = world.ipc.handlers.has(channel) || world.ipc.listeners.has(channel);
@@ -745,8 +745,79 @@ test('every channel the app handles is documented: the legacy three, the two net
   const on = [...world.ipc.listeners.keys()].sort();
   assert.deepEqual(on, ['app:origin-allowed', 'connectivity:networkOnline', 'desktop:connection:networkOnline', 'open-drawer-legacy', 'security:isAllowedOrigin', 'send-barcode-data', 'send-receipt-data']);
   const handled = [...world.ipc.handlers.keys()];
-  for (const channel of ['print-receipt', 'print-barcode', 'open-drawer', 'app-info', 'list-printers']) assert.ok(handled.includes(channel), channel);
-  assert.deepEqual(handled.filter((channel) => !/^desktop:(connection|window|settings|password):[A-Za-z]+$/.test(channel) && !['print-receipt', 'print-barcode', 'open-drawer', 'app-info', 'list-printers'].includes(channel)), []);
+  for (const channel of ['print-receipt', 'print-barcode', 'open-drawer', 'app-info', 'list-printers', 'window-get-state', 'window-set-full-screen', 'window-open-settings']) assert.ok(handled.includes(channel), channel);
+  assert.deepEqual(handled.filter((channel) => !/^desktop:(connection|window|settings|password):[A-Za-z]+$/.test(channel) && !['print-receipt', 'print-barcode', 'open-drawer', 'app-info', 'list-printers', 'window-get-state', 'window-set-full-screen', 'window-open-settings'].includes(channel)), []);
   assert.equal(handled.filter((channel) => channel.startsWith('desktop:settings:')).length, 16);
   world.cleanup();
+});
+
+// -- the window and Settings of the POS page (feature 'window-1'): the real app booted, fake windows ----------------------------
+
+const windowStates = (win) => win.webContents.sent.filter((entry) => entry.channel === 'window-state').map((entry) => entry.args[0]);
+
+test('the page of an allowed origin sees the real full-screen state of the app\'s window, can leave it and enter it again, and hears about every change (F11 and the system too)', async () => {
+  const world = await boot({ config: { window: { startFullScreen: true } } });
+  const win = world.mainWindow();
+  assert.equal(win.isFullScreen(), true, 'the app started in full screen');
+  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: true } });
+
+  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), false), { ok: true, details: { fullScreen: false } });
+  assert.equal(win.isFullScreen(), false, 'the page left the full screen the app started in');
+  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(windowStates(win).at(-1), { fullScreen: false }, 'the page is told');
+
+  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), true), { ok: true, details: { fullScreen: true } });
+  assert.equal(win.isFullScreen(), true);
+  assert.deepEqual(windowStates(win).at(-1), { fullScreen: true });
+
+  const calls = win.calls.filter((call) => call.startsWith('setFullScreen')).length;
+  await world.ipc.invoke('window-set-full-screen', world.events.pos(), true);
+  assert.equal(win.calls.filter((call) => call.startsWith('setFullScreen')).length, calls, 'asking for the state it is in changes nothing');
+
+  win.setFullScreen(false); // F11, the View menu or the system's own button
+  assert.deepEqual(windowStates(win).at(-1), { fullScreen: false });
+  world.cleanup();
+});
+
+test('a sender that is not an allowed origin cannot read or change the window, and a request that is not a boolean is refused', async () => {
+  const world = await boot({ config: { window: { startFullScreen: true } } });
+  const win = world.mainWindow();
+  for (const [channel, ...args] of [['window-get-state'], ['window-set-full-screen', false], ['window-open-settings', 'printers']]) {
+    const result = await world.ipc.invoke(channel, world.events.foreign(), ...args);
+    assert.equal(result.code, 'UNTRUSTED_SENDER', channel);
+  }
+  assert.equal(win.isFullScreen(), true, 'a foreign page did not leave full screen');
+  assert.equal(world.services().settingsWindow.isOpen(), false);
+  for (const bad of ['false', 0, null, undefined, {}]) {
+    const result = await world.ipc.invoke('window-set-full-screen', world.events.pos(), bad);
+    assert.equal(result.code, 'INVALID_PAYLOAD', String(bad));
+  }
+  assert.equal(win.isFullScreen(), true, 'nothing that is not a boolean changes the window');
+  world.cleanup();
+});
+
+test('a window the page opened (a popup of an allowed origin) still controls only the MAIN window', async () => {
+  const world = await boot({ config: { window: { startFullScreen: true } } });
+  const win = world.mainWindow();
+  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.popup(), false), { ok: true, details: { fullScreen: false } });
+  assert.equal(win.isFullScreen(), false);
+  world.cleanup();
+});
+
+test('window-open-settings opens Settings on a tab like the menu does, and "ask for the password before Settings opens" still puts the password first', async () => {
+  const world = await boot();
+  const { settingsWindow } = world.services();
+  assert.deepEqual(await world.ipc.invoke('window-open-settings', world.events.pos(), 'printers'), { ok: true });
+  assert.equal(settingsWindow.isOpen(), true);
+  assert.match(settingsWindow.getWindow().webContents.getURL(), /settings\.html\?tab=printers/);
+  world.cleanup();
+
+  const gated = await boot();
+  gated.services().config.setDrawer({ requirePasswordForSettings: true });
+  assert.deepEqual(await gated.ipc.invoke('window-open-settings', gated.events.pos(), 'connection'), { ok: true, details: { prompted: true } });
+  assert.equal(gated.services().settingsWindow.isOpen(), false, 'Settings waits for the password');
+  assert.match(gated.services().passwordWindow.getWindow().webContents.getURL(), /purpose=settings/);
+  assert.deepEqual(await gated.ipc.invoke('desktop:password:submit', gated.events.password(), PASSWORD), { ok: true });
+  assert.equal(gated.services().settingsWindow.isOpen(), true);
+  gated.cleanup();
 });

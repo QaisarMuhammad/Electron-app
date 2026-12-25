@@ -7,7 +7,7 @@ const { runPreload, reachableValues } = require('./harness');
 const { createFakeSecurity } = require('../helpers/fake-window');
 
 const POS_URL = 'https://vendor.societyfiles.com/vendor/point-of-sale?active=buy';
-const ELECTRON_API = ['getAppInfo', 'getPrinters', 'openCashDrawer', 'printBarcode', 'printReceipt', 'sendBarcodeData', 'sendOpenDrawerCommand', 'sendReceiptData'];
+const ELECTRON_API = ['getAppInfo', 'getPrinters', 'getWindowState', 'onWindowState', 'openCashDrawer', 'openSettings', 'printBarcode', 'printReceipt', 'sendBarcodeData', 'sendOpenDrawerCommand', 'sendReceiptData', 'setFullScreen'];
 
 const app = (options) => runPreload('app.js', { url: POS_URL, ...options });
 
@@ -61,7 +61,7 @@ test('the acknowledged functions invoke their fixed channels and return the answ
     'print-receipt': { ok: true },
     'print-barcode': { ok: false, code: 'DYMO_NO_PRINTER', message: 'No DYMO printer was found.' },
     'open-drawer': { ok: true, details: { prompted: true } },
-    'app-info': { name: 'GadgetsPOS', version: '2.0.0', platform: 'win32', apiVersion: 2, features: ['ack-print', 'drawer', 'printer-list', 'label-designs-1'] },
+    'app-info': { name: 'GadgetsPOS', version: '2.0.0', platform: 'win32', apiVersion: 2, features: ['ack-print', 'drawer', 'printer-list', 'label-designs-1', 'window-1'] },
     'list-printers': { system: [], dymo: [] },
   };
   const { exposed, ipc } = app({ invokeHandler: (channel) => answers[channel] });
@@ -253,6 +253,74 @@ test('a throwing subscriber does not stop the others or break the preload', () =
   assert.doesNotThrow(() => ipc.emitFromMain('desktop:connection:status', { online: true }));
   assert.deepEqual(seen, [{ online: true }]);
   assert.equal(consoleErrors.length, 1);
+});
+
+// -- the window and the app's Settings (feature 'window-1') -----------------------------------------------------------
+
+test('the window functions invoke their fixed channels: a boolean for full screen (anything else means false) and a string tab for Settings (anything else is not sent)', async () => {
+  const answers = {
+    'window-get-state': { ok: true, details: { fullScreen: true } },
+    'window-set-full-screen': { ok: true, details: { fullScreen: false } },
+    'window-open-settings': { ok: true },
+  };
+  const { exposed, ipc } = app({ invokeHandler: (channel) => answers[channel] });
+  assert.deepEqual(await exposed.electron.getWindowState(), answers['window-get-state']);
+  assert.deepEqual(await exposed.electron.setFullScreen(false), answers['window-set-full-screen']);
+  await exposed.electron.setFullScreen(true);
+  await exposed.electron.setFullScreen('yes');
+  await exposed.electron.setFullScreen();
+  assert.deepEqual(await exposed.electron.openSettings('printers'), answers['window-open-settings']);
+  await exposed.electron.openSettings({ evil: true });
+  await exposed.electron.openSettings();
+  assert.deepEqual(
+    ipc.invoked.map((call) => [call.channel, ...call.args]),
+    [
+      ['window-get-state', undefined],
+      ['window-set-full-screen', false],
+      ['window-set-full-screen', true],
+      ['window-set-full-screen', false],
+      ['window-set-full-screen', false],
+      ['window-open-settings', 'printers'],
+      ['window-open-settings', undefined],
+      ['window-open-settings', undefined],
+    ],
+  );
+});
+
+test('the window functions always answer a Result: a failed transport becomes { ok: false } and never shows the page the technical text', async () => {
+  const { exposed } = app({ invokeHandler: () => { throw new Error("Error invoking remote method 'window-get-state': Error: exploded at C:\\secret\\path.js"); } });
+  for (const call of [exposed.electron.getWindowState(), exposed.electron.setFullScreen(true), exposed.electron.openSettings('printers')]) {
+    const result = await call;
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'UNKNOWN');
+    assert.doesNotMatch(JSON.stringify(result), /secret|exploded/);
+  }
+});
+
+test('onWindowState delivers the payload only, returns an unsubscribe function and rejects a non-function', () => {
+  const { exposed, ipc } = app();
+  const seen = [];
+  const unsubscribe = exposed.electron.onWindowState((payload) => seen.push(payload));
+  assert.equal(typeof unsubscribe, 'function');
+  assert.equal(ipc.listenerCount('window-state'), 1);
+
+  ipc.emitFromMain('window-state', { fullScreen: true });
+  assert.deepEqual(seen, [{ fullScreen: true }], 'no IPC event, which carries the sender');
+
+  unsubscribe();
+  unsubscribe();
+  assert.equal(ipc.listenerCount('window-state'), 0);
+  ipc.emitFromMain('window-state', { fullScreen: false });
+  assert.equal(seen.length, 1);
+
+  for (const junk of [undefined, null, 'cb', {}]) {
+    assert.throws(() => exposed.electron.onWindowState(junk), TypeError);
+  }
+});
+
+test('the window functions are on pages of an allowed origin only: a foreign page gets nothing, an offline page of the app gets no window.electron', () => {
+  assert.deepEqual(app({ url: 'https://evil.example.com/pos' }).exposed, {}, 'a foreign page has no window.electron, so no getWindowState, setFullScreen, onWindowState or openSettings');
+  assert.equal('electron' in app({ url: OFFLINE_URL }).exposed, false);
 });
 
 // -- the network is back (RE-02) -------------------------------------------------------------------------------------

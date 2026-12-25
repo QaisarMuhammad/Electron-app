@@ -736,6 +736,9 @@ function createLocalWindowHost(deps, spec) {
  * @property {() => void} zoomOut
  * @property {() => void} resetZoom
  * @property {() => void} toggleFullScreen
+ * @property {() => boolean} isFullScreen               Is the window in full screen right now (false once it is gone).
+ * @property {(on: boolean) => boolean} setFullScreen   Enters or leaves full screen (nothing happens when it already is so); answers the state asked for. On macOS the change finishes a moment later:
+ *                                                      the truth arrives as the `window-state` message (below) when `enter-full-screen` / `leave-full-screen` fires.
  * @property {() => void} toggleDevTools                No-op unless the app runs in development.
  * @property {(status: object) => void} handleConnectivityStatus  Feed it from `createConnectivity({ onStatus })`.
  * @property {(event: 'visible'|'painted'|'pos-dom-ready'|'pos-loaded', listener: Function) => MainWindowController} on
@@ -1260,6 +1263,13 @@ function createMainWindow(deps) {
 
   win.on('resize', windowState.scheduleSave);
   win.on('move', windowState.scheduleSave);
+  // The page in this window (the POS and the dashboard) is told when the window enters or leaves full screen, whoever did it (F11, the View menu, the page's own button, the system), so its Full screen button
+  // always says the truth (window.electron.onWindowState, SPEC 6.1). A page that never subscribed ignores it; the loading and offline pages have no such listener.
+  const pushWindowState = guarded('window-state', () => {
+    if (isGone() || contents.isDestroyed()) return;
+    contents.send('window-state', { fullScreen: win.isFullScreen() });
+  });
+  for (const eventName of ['enter-full-screen', 'leave-full-screen']) win.on(eventName, pushWindowState);
   for (const eventName of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'close']) {
     win.on(eventName, windowState.saveNow);
   }
@@ -1300,6 +1310,14 @@ function createMainWindow(deps) {
     },
     toggleFullScreen() {
       if (!isGone()) win.setFullScreen(!win.isFullScreen());
+    },
+    isFullScreen() {
+      return !isGone() && win.isFullScreen() === true;
+    },
+    setFullScreen(on) {
+      const wanted = on === true;
+      if (!isGone() && win.isFullScreen() !== wanted) win.setFullScreen(wanted);
+      return wanted;
     },
     toggleDevTools() {
       if (isDev && !contents.isDestroyed()) contents.toggleDevTools();

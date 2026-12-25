@@ -16,8 +16,9 @@
  *  - On an allowed page it also shows the mid-session offline banner (SPEC 11.3).
  *
  * Channels used: send `send-receipt-data`, `send-barcode-data`, `open-drawer-legacy`; invoke `print-receipt`,
- * `print-barcode`, `open-drawer`, `app-info`, `list-printers`, `desktop:connection:*`, `desktop:window:close`;
- * receive `connectivity:status` (banner) and `desktop:connection:status` (offline screen).
+ * `print-barcode`, `open-drawer`, `app-info`, `list-printers`, `window-get-state`, `window-set-full-screen`, `window-open-settings`,
+ * `desktop:connection:*`, `desktop:window:close`; receive `connectivity:status` (banner), `window-state` (the window entered or left
+ * full screen) and `desktop:connection:status` (offline screen).
  * When the browser reports that the network is back (the window's `online` event) it also sends one notice, so a reconnection that
  * is waiting for its next retry probes at once: `connectivity:networkOnline` from the POS page and
  * `desktop:connection:networkOnline` from the offline screen. The notice carries no data.
@@ -123,6 +124,13 @@
       openCashDrawer: (payload) => invokeForResult('open-drawer', payload),
       getAppInfo: () => ipcRenderer.invoke('app-info'),
       getPrinters: () => ipcRenderer.invoke('list-printers'),
+      // The window and the app's Settings (feature 'window-1' of getAppInfo). The page's Full screen button tells the truth about the app's own window and can leave a full screen the app started in (the menu bar
+      // is hidden in full screen), and the Settings (printers, drawer, connection) are one press away from the dashboard and the POS. Only the MAIN window is controlled. Each call returns Promise<Result>;
+      // `onWindowState(cb)` calls `cb({ fullScreen })` whenever the window enters or leaves full screen (F11, the menu, the system too) and returns a function that stops it.
+      getWindowState: () => invokeForResult('window-get-state'),
+      setFullScreen: (on) => invokeForResult('window-set-full-screen', on === true),
+      onWindowState: (callback) => subscribe('window-state', callback),
+      openSettings: (tab) => invokeForResult('window-open-settings', typeof tab === 'string' ? tab : undefined),
     };
   }
 

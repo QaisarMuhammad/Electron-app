@@ -86,7 +86,7 @@ function describeCompatibilityReason(reason) {
  * @param {{ startup: () => object }} deps.perf
  * @param {{ status: () => object, checkNow: () => Promise<object>, install: () => boolean }} deps.updater
  * @param {{ status: () => object, notifyNetworkChange: (online: boolean) => void }} deps.connectivity
- * @param {() => ({ retryNow: () => unknown }|null)} deps.getController the main window controller
+ * @param {() => ({ retryNow: () => unknown, isFullScreen: () => boolean, setFullScreen: (on: boolean) => boolean }|null)} deps.getController the main window controller
  * @param {{ userData: string, logsDir: string }} deps.paths
  * @param {(folder: string) => Promise<string>} deps.openPath `shell.openPath`: '' on success, otherwise the error text
  * @param {(text: string) => void} deps.writeClipboard
@@ -223,6 +223,24 @@ function createDesktopApi(deps) {
     }
     return config.setConnection({ serverUrl: request.serverUrl, extraAllowedOrigins: request.extraAllowedOrigins });
   }
+
+  /**
+   * The window of the POS page (window.electron.getWindowState / setFullScreen, SPEC 6.1, feature 'window-1'): the page's Full screen button asks whether the app's window is in full screen and can leave it (a
+   * shop that starts in full screen could not reach the menu bar or Settings). ONLY the main window is ever touched, never the window the request came from. `setFullScreen` answers the state asked for: on macOS the
+   * change finishes a moment later and the page hears the truth as the `window-state` message.
+   */
+  const mainWindow = {
+    getState() {
+      const controller = getController();
+      return ok({ fullScreen: Boolean(controller && controller.isFullScreen()) });
+    },
+    setFullScreen(on) {
+      if (typeof on !== 'boolean') return failure(ERROR_CODES.INVALID_PAYLOAD);
+      const controller = getController();
+      if (!controller) return failure(ERROR_CODES.UNKNOWN);
+      return ok({ fullScreen: controller.setFullScreen(on) });
+    },
+  };
 
   /** "Retry now" and "Reload POS": starts the probe or the reload and answers at once; progress arrives as status pushes. */
   function retryNow() {
@@ -363,6 +381,7 @@ function createDesktopApi(deps) {
       getLockout: () => passwordPrompt.getLockout(),
     },
     openSettings,
+    window: mainWindow,
   };
 }
 

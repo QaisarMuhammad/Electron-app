@@ -61,7 +61,12 @@ function setup({ platform = 'win32', password = PASSWORD, argvDisableGpu = false
   const connection = { status: { online: true, attempt: 0, nextRetryInMs: null, lastError: null, url: null, reason: null } };
   const networkReports = [];
   const retries = [];
-  const controller = { retryNow: () => { retries.push('retry'); return Promise.resolve(); } };
+  const windowState = { fullScreen: false, sets: [] };
+  const controller = {
+    retryNow: () => { retries.push('retry'); return Promise.resolve(); },
+    isFullScreen: () => windowState.fullScreen,
+    setFullScreen: (on) => { windowState.sets.push(on); windowState.fullScreen = on; return on; },
+  };
   let openPathResult = '';
   const api = createDesktopApi({
     appName: 'Gadgets POS', version: '2.0.0', platform, arch: 'x64', osRelease: '10.0.19045',
@@ -78,7 +83,7 @@ function setup({ platform = 'win32', password = PASSWORD, argvDisableGpu = false
     log: { info() {}, warn() {}, error() {} },
   });
   return {
-    api, config, events, flags, flagsDir, updaterState, connection, networkReports, retries, settingsState, passwordWindowState, passwordPrompt, clock,
+    api, config, events, flags, flagsDir, updaterState, connection, networkReports, retries, windowState, settingsState, passwordWindowState, passwordPrompt, clock,
     setOpenPathResult: (value) => { openPathResult = value; },
     cleanup: () => { env.cleanup(); fs.rmSync(flagsDir, { recursive: true, force: true }); },
   };
@@ -548,4 +553,37 @@ test('listPrinters is the lister the app was given', async () => {
   const { api, cleanup } = setup();
   assert.deepEqual(await api.listPrinters(), { system: [], dymo: [] });
   cleanup();
+});
+
+// ---- the window of the POS page (window.electron getWindowState / setFullScreen, feature 'window-1') -------------------------------
+
+test('window.getState says whether the MAIN window is in full screen, in the Result shape (the data under details)', () => {
+  const { api, windowState, cleanup } = setup();
+  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: false } });
+  windowState.fullScreen = true;
+  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: true } });
+  cleanup();
+});
+
+test('window.setFullScreen enters or leaves full screen through the controller and answers the state asked for; only a boolean is accepted', () => {
+  const { api, windowState, cleanup } = setup();
+  windowState.fullScreen = true;
+  assert.deepEqual(api.window.setFullScreen(false), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(windowState.sets, [false]);
+  assert.deepEqual(api.window.setFullScreen(true), { ok: true, details: { fullScreen: true } });
+  for (const bad of ['true', 1, 0, null, undefined, {}, []]) {
+    const result = api.window.setFullScreen(bad);
+    assert.equal(result.ok, false, String(bad));
+    assert.equal(result.code, 'INVALID_PAYLOAD', String(bad));
+  }
+  assert.deepEqual(windowState.sets, [false, true], 'nothing that is not a boolean reached the window');
+  cleanup();
+});
+
+test('with no main window (it is gone, or not made yet) the state is "not in full screen" and a change fails with an UNKNOWN Result', () => {
+  const api = createDesktopApiWith({ settingsOpen() {} });
+  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: false } });
+  const result = api.window.setFullScreen(true);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'UNKNOWN');
 });
