@@ -61,8 +61,9 @@ function setup({ platform = 'win32', password = PASSWORD, argvDisableGpu = false
   const connection = { status: { online: true, attempt: 0, nextRetryInMs: null, lastError: null, url: null, reason: null } };
   const networkReports = [];
   const retries = [];
-  const windowState = { fullScreen: false, sets: [] };
+  const windowState = { fullScreen: false, sets: [], main: { id: 'main-contents' }, other: { id: 'dashboard-contents' } };
   const controller = {
+    window: { webContents: windowState.main },
     retryNow: () => { retries.push('retry'); return Promise.resolve(); },
     isFullScreen: () => windowState.fullScreen,
     setFullScreen: (on) => { windowState.sets.push(on); windowState.fullScreen = on; return on; },
@@ -557,22 +558,36 @@ test('listPrinters is the lister the app was given', async () => {
 
 // ---- the window of the POS page (window.electron getWindowState / setFullScreen, feature 'window-1') -------------------------------
 
-test('window.getState says whether the MAIN window is in full screen, in the Result shape (the data under details)', () => {
+test('window.getState says whether the MAIN window is in full screen and that the asker is in it, in the Result shape (the data under details)', () => {
   const { api, windowState, cleanup } = setup();
-  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(api.window.getState(windowState.main), { ok: true, details: { fullScreen: false, main: true } });
   windowState.fullScreen = true;
-  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: true } });
+  assert.deepEqual(api.window.getState(windowState.main), { ok: true, details: { fullScreen: true, main: true } });
+  cleanup();
+});
+
+test('a page in another window of the app is told main: false (and not the main window\'s state), and nothing it asks changes the main window', () => {
+  const { api, windowState, cleanup } = setup();
+  windowState.fullScreen = true;
+  assert.deepEqual(api.window.getState(windowState.other), { ok: true, details: { fullScreen: false, main: false } });
+  assert.deepEqual(api.window.getState(undefined), { ok: true, details: { fullScreen: false, main: false } }, 'a sender that is not known is never taken for the main window');
+  const refused = api.window.setFullScreen(false, windowState.other);
+  assert.equal(refused.ok, false);
+  assert.deepEqual(refused.details, { main: false });
+  assert.match(refused.message, /Only the main window/);
+  assert.deepEqual(windowState.sets, [], 'the main window was not touched');
+  assert.equal(windowState.fullScreen, true);
   cleanup();
 });
 
 test('window.setFullScreen enters or leaves full screen through the controller and answers the state asked for; only a boolean is accepted', () => {
   const { api, windowState, cleanup } = setup();
   windowState.fullScreen = true;
-  assert.deepEqual(api.window.setFullScreen(false), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(api.window.setFullScreen(false, windowState.main), { ok: true, details: { fullScreen: false, main: true } });
   assert.deepEqual(windowState.sets, [false]);
-  assert.deepEqual(api.window.setFullScreen(true), { ok: true, details: { fullScreen: true } });
+  assert.deepEqual(api.window.setFullScreen(true, windowState.main), { ok: true, details: { fullScreen: true, main: true } });
   for (const bad of ['true', 1, 0, null, undefined, {}, []]) {
-    const result = api.window.setFullScreen(bad);
+    const result = api.window.setFullScreen(bad, windowState.main);
     assert.equal(result.ok, false, String(bad));
     assert.equal(result.code, 'INVALID_PAYLOAD', String(bad));
   }
@@ -580,10 +595,10 @@ test('window.setFullScreen enters or leaves full screen through the controller a
   cleanup();
 });
 
-test('with no main window (it is gone, or not made yet) the state is "not in full screen" and a change fails with an UNKNOWN Result', () => {
+test('with no main window (it is gone, or not made yet) the state is "not in full screen, not the main window" and a change fails with an UNKNOWN Result', () => {
   const api = createDesktopApiWith({ settingsOpen() {} });
-  assert.deepEqual(api.window.getState(), { ok: true, details: { fullScreen: false } });
-  const result = api.window.setFullScreen(true);
+  assert.deepEqual(api.window.getState({ id: 'x' }), { ok: true, details: { fullScreen: false, main: false } });
+  const result = api.window.setFullScreen(true, { id: 'x' });
   assert.equal(result.ok, false);
   assert.equal(result.code, 'UNKNOWN');
 });

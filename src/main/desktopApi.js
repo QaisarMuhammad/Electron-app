@@ -224,21 +224,27 @@ function createDesktopApi(deps) {
     return config.setConnection({ serverUrl: request.serverUrl, extraAllowedOrigins: request.extraAllowedOrigins });
   }
 
+  /** Is this the webContents of the MAIN window (an IPC event's `sender`)? The POS is in it; the Dashboard link, a report or an image open in windows of their own. */
+  const isMainSender = (controller, sender) => Boolean(controller && sender && controller.window && controller.window.webContents === sender);
+
   /**
    * The window of the POS page (window.electron.getWindowState / setFullScreen, SPEC 6.1, feature 'window-1'): the page's Full screen button asks whether the app's window is in full screen and can leave it (a
-   * shop that starts in full screen could not reach the menu bar or Settings). ONLY the main window is ever touched, never the window the request came from. `setFullScreen` answers the state asked for: on macOS the
-   * change finishes a moment later and the page hears the truth as the `window-state` message.
+   * shop that starts in full screen could not reach the menu bar or Settings). ONLY the main window is ever changed. `sender` is the webContents the request came from: a page in another window of the app (the
+   * Dashboard opens in one) is told `main: false`, so it keeps using the browser's own full screen, which works there; asking to change it is refused, never done to the main window instead. `setFullScreen`
+   * answers the state asked for: on macOS the change finishes a moment later and the page hears the truth as the `window-state` message.
    */
   const mainWindow = {
-    getState() {
+    getState(sender) {
       const controller = getController();
-      return ok({ fullScreen: Boolean(controller && controller.isFullScreen()) });
+      const main = isMainSender(controller, sender);
+      return ok({ fullScreen: main && Boolean(controller.isFullScreen()), main });
     },
-    setFullScreen(on) {
+    setFullScreen(on, sender) {
       if (typeof on !== 'boolean') return failure(ERROR_CODES.INVALID_PAYLOAD);
       const controller = getController();
       if (!controller) return failure(ERROR_CODES.UNKNOWN);
-      return ok({ fullScreen: controller.setFullScreen(on) });
+      if (!isMainSender(controller, sender)) return failure(ERROR_CODES.UNKNOWN, 'Only the main window of the app can be taken in or out of full screen from the page.', { main: false });
+      return ok({ fullScreen: controller.setFullScreen(on), main: true });
     },
   };
 

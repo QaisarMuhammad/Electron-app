@@ -28,7 +28,7 @@ function setup({ trusted = () => true } = {}) {
     connection: { getStatus: spy('getStatus', { online: true }), retryNow: spy('retryNow'), networkOnline: spy('networkOnline'), openSettings: spy('openSettings') },
     // what the POS page's window channels reach (feature 'window-1'): the main window's full screen, and the same Settings opener as the menu
     openSettings: spy('openSettingsFromPage', { ok: true }),
-    window: { getState: spy('windowGetState', { ok: true, details: { fullScreen: false } }), setFullScreen: spy('windowSetFullScreen', { ok: true, details: { fullScreen: true } }) },
+    window: { getState: spy('windowGetState', { ok: true, details: { fullScreen: false, main: true } }), setFullScreen: spy('windowSetFullScreen', { ok: true, details: { fullScreen: true, main: true } }) },
     password: { submit: spy('submit'), cancel: spy('cancel'), getLockout: spy('getLockout', { locked: false, retryAfterSec: 0 }) },
   };
   const printService = { printReceipt: spy('printReceipt'), printBarcode: spy('printBarcode'), openDrawer: spy('openDrawer') };
@@ -221,16 +221,16 @@ test('the origin handler always sets returnValue and can be removed; the alias a
 
 // -- the window and Settings of the POS page (feature 'window-1') -------------------------------------------------------------
 
-test('the window channels reach the main window and the Settings opener with what the page sent, and a tab that is not a string is not passed on', async () => {
+test('the window channels reach the window service with what the page sent AND the window it is in, and the Settings opener with a tab (anything that is not a string is not passed on)', async () => {
   const { handlers, calls } = setup();
-  assert.deepEqual(await handlers.get('window-get-state')(event, 'ignored'), { ok: true, details: { fullScreen: false } });
-  assert.deepEqual(await handlers.get('window-set-full-screen')(event, false, 'ignored'), { ok: true, details: { fullScreen: true } });
+  assert.deepEqual(await handlers.get('window-get-state')(event, 'ignored'), { ok: true, details: { fullScreen: false, main: true } });
+  assert.deepEqual(await handlers.get('window-set-full-screen')(event, false, 'ignored'), { ok: true, details: { fullScreen: true, main: true } });
   await handlers.get('window-open-settings')(event, 'printers', 'ignored');
   await handlers.get('window-open-settings')(event, { evil: true });
   await handlers.get('window-open-settings')(event);
   assert.deepEqual(calls, [
-    ['windowGetState'],
-    ['windowSetFullScreen', false],
+    ['windowGetState', event.sender],
+    ['windowSetFullScreen', false, event.sender],
     ['openSettingsFromPage', 'printers'],
     ['openSettingsFromPage', undefined],
     ['openSettingsFromPage', undefined],

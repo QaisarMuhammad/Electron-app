@@ -41,7 +41,7 @@ Electron fuses (`npm install` for `@electron/fuses`), a committed `package-lock.
 - **The dashboard can leave full screen and open Settings.** `window.electron` has four new functions - `getWindowState()`, `setFullScreen(on)`, `onWindowState(callback)` and `openSettings(tab)` (feature `window-1`). The Full screen button of the
   dashboard and the POS now says the truth about the app's own window and can leave a full screen the app started in (before, it could only ask the browser for its own full screen, so a shop that starts in full screen stayed in it and could not reach
   the menu bar), and Settings (printers, drawer, connection) can be opened from the dashboard and the POS while in full screen. Opening Settings still asks for the password first when "ask for the password before Settings opens" is on. Only the
-  main window is controlled, and only pages of an allowed origin may ask.
+  main window is controlled (a page in another window, such as the Dashboard, is told so and keeps the browser's own full screen), and only pages of an allowed origin may ask.
 - **A reliable print queue.** One queue per printer, a time limit per job, jobs always in the order sent, temp files always deleted. On
   quit the queue is given up to 5 s to finish, so the last receipt is not lost.
 - **Feedback to the cashier.** The new functions `printReceipt`, `printBarcode` and `openCashDrawer` answer with `{ ok }` or

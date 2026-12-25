@@ -125,7 +125,8 @@
       getAppInfo: () => ipcRenderer.invoke('app-info'),
       getPrinters: () => ipcRenderer.invoke('list-printers'),
       // The window and the app's Settings (feature 'window-1' of getAppInfo). The page's Full screen button tells the truth about the app's own window and can leave a full screen the app started in (the menu bar
-      // is hidden in full screen), and the Settings (printers, drawer, connection) are one press away from the dashboard and the POS. Only the MAIN window is controlled. Each call returns Promise<Result>;
+      // is hidden in full screen), and the Settings (printers, drawer, connection) are one press away from the dashboard and the POS. Only the MAIN window is controlled: `details.main` says whether this page is in it
+      // (the Dashboard link opens a window of its own, which has the browser's own full screen). Each call returns Promise<Result>;
       // `onWindowState(cb)` calls `cb({ fullScreen })` whenever the window enters or leaves full screen (F11, the menu, the system too) and returns a function that stops it.
       getWindowState: () => invokeForResult('window-get-state'),
       setFullScreen: (on) => invokeForResult('window-set-full-screen', on === true),

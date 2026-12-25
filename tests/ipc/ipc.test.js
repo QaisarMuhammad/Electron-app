@@ -759,14 +759,14 @@ test('the page of an allowed origin sees the real full-screen state of the app\'
   const world = await boot({ config: { window: { startFullScreen: true } } });
   const win = world.mainWindow();
   assert.equal(win.isFullScreen(), true, 'the app started in full screen');
-  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: true } });
+  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: true, main: true } });
 
-  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), false), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), false), { ok: true, details: { fullScreen: false, main: true } });
   assert.equal(win.isFullScreen(), false, 'the page left the full screen the app started in');
-  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: false } });
+  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: false, main: true } });
   assert.deepEqual(windowStates(win).at(-1), { fullScreen: false }, 'the page is told');
 
-  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), true), { ok: true, details: { fullScreen: true } });
+  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.pos(), true), { ok: true, details: { fullScreen: true, main: true } });
   assert.equal(win.isFullScreen(), true);
   assert.deepEqual(windowStates(win).at(-1), { fullScreen: true });
 
@@ -796,11 +796,17 @@ test('a sender that is not an allowed origin cannot read or change the window, a
   world.cleanup();
 });
 
-test('a window the page opened (a popup of an allowed origin) still controls only the MAIN window', async () => {
+test('a page in ANOTHER window of the app (the Dashboard link opens one) is told main: false, keeps its own full screen to the browser, and can never change the main window', async () => {
   const world = await boot({ config: { window: { startFullScreen: true } } });
   const win = world.mainWindow();
-  assert.deepEqual(await world.ipc.invoke('window-set-full-screen', world.events.popup(), false), { ok: true, details: { fullScreen: false } });
-  assert.equal(win.isFullScreen(), false);
+  const popup = world.events.popup();
+  assert.deepEqual(await world.ipc.invoke('window-get-state', popup), { ok: true, details: { fullScreen: false, main: false } }, 'not the main window\'s state, and it says so');
+  const refused = await world.ipc.invoke('window-set-full-screen', popup, false);
+  assert.equal(refused.ok, false);
+  assert.equal(refused.details.main, false);
+  assert.match(refused.message, /Only the main window/);
+  assert.equal(win.isFullScreen(), true, 'the main window was not touched');
+  assert.deepEqual(await world.ipc.invoke('window-get-state', world.events.pos()), { ok: true, details: { fullScreen: true, main: true } });
   world.cleanup();
 });
 

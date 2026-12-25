@@ -212,10 +212,11 @@ function registerIpc({ ipcMain, security, registry, log, printService, errorBoxe
   for (const [area, name, run] of desktop) handle(`desktop:${area}:${name}`, area, run);
 
   // ---- the POS page: its window (full screen) and the app's Settings ('window-1') ---------------------------------------------------
-  // The same trust check as the printing channels (the sender frame's ORIGIN is allowed). Only the MAIN window is controlled (desktopApi.window); Settings opens through the same function as the menu's
+  // The same trust check as the printing channels (the sender frame's ORIGIN is allowed). Only the MAIN window is controlled (desktopApi.window, told which window asked: a page in another window of the app is told
+  // `main: false` and refused); Settings opens (from any window) through the same function as the menu's
   // "Printer and Settings", so "ask for the password before Settings opens" still applies (the password window comes first).
-  handle('window-get-state', 'remote', () => desktopApi.window.getState());
-  handle('window-set-full-screen', 'remote', (_event, on) => desktopApi.window.setFullScreen(on));
+  handle('window-get-state', 'remote', (event) => desktopApi.window.getState(event.sender));
+  handle('window-set-full-screen', 'remote', (event, on) => desktopApi.window.setFullScreen(on, event.sender));
   handle('window-open-settings', 'remote', (_event, tab) => desktopApi.openSettings(asTab(tab)));
 
   // ---- the network is back (sent by the app preload when the browser fires `online`) ---------------------------------
